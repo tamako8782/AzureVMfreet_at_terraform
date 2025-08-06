@@ -103,6 +103,29 @@ module "spoke2_postgres" {
   depends_on = [module.networking]
 }
 
+# Application Gatewayのバックエンドプール設定
+resource "azurerm_application_gateway_backend_address_pool_address" "spoke1_vm" {
+  name                    = "spoke1-vm-backend"
+  backend_address_pool_id = "${module.hub_appgw.application_gateway_id}/backendAddressPools/backend-pool"
+  ip_address             = module.spoke1_vm.private_ip
+  
+  depends_on = [
+    module.hub_appgw,
+    module.spoke1_vm
+  ]
+}
+
+resource "azurerm_application_gateway_backend_address_pool_address" "spoke2_vm" {
+  name                    = "spoke2-vm-backend"
+  backend_address_pool_id = "${module.hub_appgw.application_gateway_id}/backendAddressPools/backend-pool"
+  ip_address             = module.spoke2_vm.private_ip
+  
+  depends_on = [
+    module.hub_appgw,
+    module.spoke2_vm
+  ]
+}
+
 # Front Door
 module "frontdoor" {
   source = "./modules/frontdoor"
@@ -113,5 +136,9 @@ module "frontdoor" {
   origin_fqdn         = module.hub_appgw.public_fqdn
   tags                = var.common_tags
   
-  depends_on = [module.hub_appgw]
+  depends_on = [
+    module.hub_appgw,
+    azurerm_application_gateway_backend_address_pool_address.spoke1_vm,
+    azurerm_application_gateway_backend_address_pool_address.spoke2_vm
+  ]
 }
