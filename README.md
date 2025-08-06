@@ -73,7 +73,17 @@ ssh-keygen -t rsa -b 4096 -f ~/.ssh/azure_key
 cat ~/.ssh/azure_key.pub
 ```
 
-### 4. Terraform の実行
+### 4. Azure CLI ログイン
+
+```bash
+# Azureにログイン
+az login
+
+# 使用するサブスクリプションを設定
+az account set --subscription "your-subscription-id"
+```
+
+### 5. Terraform の実行
 
 ```bash
 # 初期化
@@ -86,7 +96,9 @@ terraform plan
 terraform apply
 ```
 
-### 5. 動作確認
+**注意**: デプロイには約15-20分かかります。特にApplication GatewayとFront Doorの作成に時間がかかります。
+
+### 6. 動作確認
 
 terraform apply完了後、以下の出力が表示されます：
 
@@ -101,7 +113,24 @@ Front Door のエンドポイントにアクセスして、Nginxのページが�
 curl http://<frontdoor_endpoint_hostname>
 ```
 
-**注意**: Front DoorのDNS伝搬に数分かかる場合があります。
+**注意**: Front DoorのDNS伝搬に数分かかる場合があります。403エラーが表示される場合は、5-10分待ってから再度アクセスしてください。
+
+### 7. トラブルシューティング
+
+#### Front Doorが403エラーを返す場合
+```bash
+# Application Gatewayが正常に動作しているか確認
+curl http://<appgw_public_fqdn>
+
+# DNS伝搬を確認
+nslookup <frontdoor_endpoint_hostname>
+```
+
+#### VMのNginx状態確認
+```bash
+# VMにSSH接続してNginx状態を確認（プライベート接続のためBastion Hostが必要）
+sudo systemctl status nginx
+```
 
 ## クリーンアップ
 
@@ -109,11 +138,19 @@ curl http://<frontdoor_endpoint_hostname>
 terraform destroy
 ```
 
+**警告**: このコマンドは、作成されたすべてのリソースを削除します。実行前に必要なデータがあれば必ずバックアップを取ってください。
+
 ## 注意事項
 
 - これはデモ用途のための構成です
-- 本番環境では、WAF、監視、ログ、バックアップなどの追加設定が必要です
+- 本番環境では以下の追加設定が必要です：
+  - WAF（Web Application Firewall）
+  - 監視とアラート（Azure Monitor）
+  - ログ分析（Log Analytics）
+  - バックアップとディザスタリカバリ
+  - セキュリティ監査
 - コスト最適化のため、最小SKUを使用しています
+- SSH接続にはBastion Hostまたはpoint-to-site VPNが推奨されます（今回は簡略化のため省略）
 
 ## 変数一覧
 
@@ -152,6 +189,26 @@ terraform {
 ```
 
 3. `terraform init -migrate-state` で移行
+
+## 概算コスト（東日本リージョン）
+
+このデモ環境の月間予想コスト（参考値）：
+
+| サービス | SKU/サイズ | 月額予想 |
+|---------|-----------|---------|
+| Application Gateway | Standard_v2 (2インスタンス) | ¥15,000-20,000 |
+| Front Door | Standard | ¥3,000-5,000 |
+| Virtual Machine × 2 | Standard_B1s | ¥2,000-3,000 |
+| PostgreSQL Flexible × 2 | B_Standard_B1ms (ZR) | ¥8,000-12,000 |
+| VNet、NSG、ピアリング | - | ¥500-1,000 |
+| パブリックIP、DNS | - | ¥500-1,000 |
+| **合計** | - | **¥29,000-42,000** |
+
+**注意**: 
+- 上記は概算値であり、実際の料金は使用量により変動します
+- PostgreSQLのゾーン冗長高可用性がコストの大部分を占めます
+- 開発・テスト環境では高可用性を無効にすることでコスト削減可能
+- 長時間使用しない場合は必ずリソースを削除してください
 
 ## ライセンス
 
