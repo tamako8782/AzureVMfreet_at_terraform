@@ -52,6 +52,7 @@ cd AzureVMfreet_at_terraform
 ### 2. 設定ファイルの準備
 
 ```bash
+cd terraform
 cp terraform.tfvars.example terraform.tfvars
 ```
 
@@ -69,9 +70,17 @@ postgres_admin_password = "YourSecurePassword123!"
 ### 3. SSH Key の生成（必要に応じて）
 
 ```bash
+# RSA鍵を生成（AzureではRSA鍵のみサポート）
 ssh-keygen -t rsa -b 4096 -f ~/.ssh/azure_key
+
+# 公開鍵を表示（terraform.tfvarsにコピー）
 cat ~/.ssh/azure_key.pub
 ```
+
+**重要**: 
+- AzureではRSA SSH鍵のみがサポートされています
+- 公開鍵の内容全体（ssh-rsa AAAAB3... で始まる一行）をterraform.tfvarsの`ssh_public_key`にコピーしてください
+- Ed25519やECDSA鍵は使用できません
 
 ### 4. Azure CLI ログイン
 
@@ -86,6 +95,9 @@ az account set --subscription "your-subscription-id"
 ### 5. Terraform の実行
 
 ```bash
+# Terraformディレクトリに移動
+cd terraform
+
 # 初期化
 terraform init
 
@@ -117,6 +129,23 @@ curl http://<frontdoor_endpoint_hostname>
 
 ### 7. トラブルシューティング
 
+#### SSH公開鍵のエラー
+```bash
+# エラー例1: "decoding admin_ssh_key.0.public_key for public key data"
+# エラー例2: "ssh-ed25519 SSH key is not supported. Only RSA SSH keys are supported"
+
+# 1. RSA SSH鍵を新規作成（AzureではRSAのみサポート）
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/azure_rsa_key
+
+# 2. 公開鍵をコピー
+cat ~/.ssh/azure_rsa_key.pub
+
+# 3. terraform.tfvars の ssh_public_key に全体をペースト
+# 正しい例: ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQ..."
+# 間違い例: ssh_public_key = "ssh-ed25519 AAAAC3..." (Ed25519は不可)
+# 間違い例: ssh_public_key = "your-public-key-here" (プレースホルダー)
+```
+
 #### Front Doorが403エラーを返す場合
 ```bash
 # Application Gatewayが正常に動作しているか確認
@@ -132,9 +161,24 @@ nslookup <frontdoor_endpoint_hostname>
 sudo systemctl status nginx
 ```
 
+#### Terraformエラー対処
+```bash
+# 設定を再確認
+terraform validate
+
+# 問題のあるリソースを確認
+terraform plan
+
+# 必要に応じてリソースを再作成
+terraform taint module.spoke1_vm.azurerm_linux_virtual_machine.main
+terraform apply
+```
+
 ## クリーンアップ
 
 ```bash
+# Terraformディレクトリで実行
+cd terraform
 terraform destroy
 ```
 
@@ -188,7 +232,33 @@ terraform {
 }
 ```
 
-3. `terraform init -migrate-state` で移行
+3. `cd terraform && terraform init -migrate-state` で移行
+
+## プロジェクト構成
+
+```
+.
+├── README.md
+├── .gitignore
+├── CLAUDE.md
+├── prompt_initial.md
+└── terraform/
+    ├── providers.tf
+    ├── versions.tf
+    ├── main.tf
+    ├── variables.tf
+    ├── outputs.tf
+    ├── terraform.tfvars.example
+    └── modules/
+        ├── networking/
+        │   ├── main.tf
+        │   ├── variables.tf
+        │   └── outputs.tf
+        ├── hub_appgw/
+        ├── vm/
+        ├── postgres/
+        └── frontdoor/
+```
 
 ## 概算コスト（東日本リージョン）
 
