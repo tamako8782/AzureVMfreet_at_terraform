@@ -8,7 +8,4 @@ output "server_id" {
   value       = azurerm_postgresql_flexible_server.main.id
 }
 
-output "private_dns_zone_id" {
-  description = "Private DNS ZoneのID"
-  value       = azurerm_private_dns_zone.postgres.id
-}
+# Private DNS Zone IDは外部で作成されるため削除

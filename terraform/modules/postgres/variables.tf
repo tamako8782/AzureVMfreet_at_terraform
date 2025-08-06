@@ -34,13 +34,8 @@ variable "postgres_admin_password" {
   sensitive   = true
 }
 
-variable "vnet_id" {
-  description = "VNetのID（Private DNS zone リンク用）"
-  type        = string
-}
-
-variable "hub_vnet_id" {
-  description = "ハブVNetのID（Private DNS zone リンク用）"
+variable "private_dns_zone_id" {
+  description = "使用するPrivate DNS ZoneのID"
   type        = string
 }
 
