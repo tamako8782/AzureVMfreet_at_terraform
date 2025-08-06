@@ -8,32 +8,32 @@ resource "azurerm_resource_group" "main" {
 # ネットワーキングモジュール - ハブとスポークVNet、ピアリング
 module "networking" {
   source = "./modules/networking"
-  
-  resource_group_name    = azurerm_resource_group.main.name
-  location               = var.location
-  project_name           = var.project_name
-  address_space_hub      = var.address_space_hub
-  address_space_spoke1   = var.address_space_spoke1
-  address_space_spoke2   = var.address_space_spoke2
-  subnet_cidrs           = var.subnet_cidrs
-  tags                   = var.common_tags
+
+  resource_group_name  = azurerm_resource_group.main.name
+  location             = var.location
+  project_name         = var.project_name
+  address_space_hub    = var.address_space_hub
+  address_space_spoke1 = var.address_space_spoke1
+  address_space_spoke2 = var.address_space_spoke2
+  subnet_cidrs         = var.subnet_cidrs
+  tags                 = var.common_tags
 }
 
 # ハブのApplication Gateway
 module "hub_appgw" {
   source = "./modules/hub_appgw"
-  
-  resource_group_name     = azurerm_resource_group.main.name
-  location                = var.location
-  project_name            = var.project_name
-  vnet_id                 = module.networking.hub_vnet_id
-  appgw_subnet_id         = module.networking.hub_appgw_subnet_id
-  backend_ip_addresses    = [
+
+  resource_group_name = azurerm_resource_group.main.name
+  location            = var.location
+  project_name        = var.project_name
+  vnet_id             = module.networking.hub_vnet_id
+  appgw_subnet_id     = module.networking.hub_appgw_subnet_id
+  backend_ip_addresses = [
     module.spoke1_vm.private_ip,
     module.spoke2_vm.private_ip
   ]
-  tags                    = var.common_tags
-  
+  tags = var.common_tags
+
   depends_on = [
     module.networking,
     module.spoke1_vm,
@@ -44,7 +44,7 @@ module "hub_appgw" {
 # スポーク1のVM
 module "spoke1_vm" {
   source = "./modules/vm"
-  
+
   resource_group_name = azurerm_resource_group.main.name
   location            = var.location
   project_name        = var.project_name
@@ -54,14 +54,14 @@ module "spoke1_vm" {
   ssh_public_key      = var.ssh_public_key
   spoke_number        = "1"
   tags                = var.common_tags
-  
+
   depends_on = [module.networking]
 }
 
 # スポーク2のVM
 module "spoke2_vm" {
   source = "./modules/vm"
-  
+
   resource_group_name = azurerm_resource_group.main.name
   location            = var.location
   project_name        = var.project_name
@@ -71,14 +71,14 @@ module "spoke2_vm" {
   ssh_public_key      = var.ssh_public_key
   spoke_number        = "2"
   tags                = var.common_tags
-  
+
   depends_on = [module.networking]
 }
 
 # スポーク1のPostgreSQL
 module "spoke1_postgres" {
   source = "./modules/postgres"
-  
+
   resource_group_name     = azurerm_resource_group.main.name
   location                = var.location
   project_name            = var.project_name
@@ -89,14 +89,14 @@ module "spoke1_postgres" {
   vnet_id                 = module.networking.spoke1_vnet_id
   hub_vnet_id             = module.networking.hub_vnet_id
   tags                    = var.common_tags
-  
+
   depends_on = [module.networking]
 }
 
 # スポーク2のPostgreSQL
 module "spoke2_postgres" {
   source = "./modules/postgres"
-  
+
   resource_group_name     = azurerm_resource_group.main.name
   location                = var.location
   project_name            = var.project_name
@@ -107,19 +107,19 @@ module "spoke2_postgres" {
   vnet_id                 = module.networking.spoke2_vnet_id
   hub_vnet_id             = module.networking.hub_vnet_id
   tags                    = var.common_tags
-  
+
   depends_on = [module.networking]
 }
 
 # Front Door
 module "frontdoor" {
   source = "./modules/frontdoor"
-  
+
   resource_group_name = azurerm_resource_group.main.name
   location            = var.location
   project_name        = var.project_name
   origin_fqdn         = module.hub_appgw.public_fqdn
   tags                = var.common_tags
-  
+
   depends_on = [module.hub_appgw]
 }

@@ -31,6 +31,16 @@ variable "admin_username" {
 variable "ssh_public_key" {
   description = "SSH公開鍵"
   type        = string
+  
+  validation {
+    condition     = can(regex("^ssh-(rsa|ed25519|ecdsa) [A-Za-z0-9+/]+[=]{0,2}( .+)?$", var.ssh_public_key))
+    error_message = "SSH公開鍵は有効なフォーマットである必要があります。例: 'ssh-rsa AAAAB3NzaC1yc2E...'"
+  }
+  
+  validation {
+    condition     = !can(regex("your-public-key-here", var.ssh_public_key))
+    error_message = "SSH公開鍵が設定されていません。実際のSSH公開鍵を terraform.tfvars に設定してください。"
+  }
 }
 
 variable "spoke_number" {

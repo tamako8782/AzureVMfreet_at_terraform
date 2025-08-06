@@ -31,18 +31,18 @@ variable "address_space_spoke2" {
 variable "subnet_cidrs" {
   description = "各サブネットのCIDR"
   type = object({
-    hub_appgw          = string
-    spoke1_vm          = string
-    spoke1_postgres    = string
-    spoke2_vm          = string
-    spoke2_postgres    = string
+    hub_appgw       = string
+    spoke1_vm       = string
+    spoke1_postgres = string
+    spoke2_vm       = string
+    spoke2_postgres = string
   })
   default = {
-    hub_appgw          = "10.0.1.0/24"
-    spoke1_vm          = "10.1.1.0/24"
-    spoke1_postgres    = "10.1.2.0/24"
-    spoke2_vm          = "10.2.1.0/24"
-    spoke2_postgres    = "10.2.2.0/24"
+    hub_appgw       = "10.0.1.0/24"
+    spoke1_vm       = "10.1.1.0/24"
+    spoke1_postgres = "10.1.2.0/24"
+    spoke2_vm       = "10.2.1.0/24"
+    spoke2_postgres = "10.2.2.0/24"
   }
 }
 
