@@ -18,12 +18,13 @@ subnet_cidrs = {
 
 # VM設定
 admin_username = "azureuser"
-# SSH公開鍵を設定してください。以下のコマンドで生成できます：
-# ssh-keygen -t ed25519 -f ~/.ssh/azure_demo_key && cat ~/.ssh/azure_demo_key.pub
-ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGqE... user@hostname"
+# SSH公開鍵を設定してください（AzureではRSA鍵のみサポート）
+# 以下のコマンドで生成できます：
+# ssh-keygen -t rsa -b 4096 -f ~/.ssh/azure_demo_key && cat ~/.ssh/azure_demo_key.pub
+ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC... user@hostname"
 
-# 例（RSA鍵の場合）:
-# ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQC... user@hostname"
+# 注意: Ed25519鍵は使用できません
+# 間違い例: ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
 
 # PostgreSQL設定
 postgres_admin_user     = "pgadmin"
