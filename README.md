@@ -33,12 +33,11 @@ graph TB
     VM2 -.-> PG2
 ```
 
-## 前提条件
+## 前提条件（HCP Terraform運用）
 
 - Azureサブスクリプション
-- Azure CLI (`az cli`) がインストール済み
-- Terraform がインストール済み (>= 1.0)
-- SSH key pair の準備
+- HCP Terraform の Organization/Workspace（VCS連携）
+- SSH公開鍵（RSA）
 
 ## セットアップ手順
 
@@ -49,23 +48,9 @@ git clone <repository-url>
 cd AzureVMfreet_at_terraform
 ```
 
-### 2. 設定ファイルの準備
+### 2. 変数の設定（tfvarsは使用しません）
 
-```bash
-cd terraform
-cp terraform.tfvars.example terraform.tfvars
-```
-
-`terraform.tfvars` で以下の値を設定してください：
-
-```hcl
-project_name = "hubspoke-frontdoor-demo"
-location = "japaneast"
-admin_username = "azureuser"
-ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2E... your-public-key"
-postgres_admin_user = "pgadmin"
-postgres_admin_password = "YourSecurePassword123!"
-```
+tfvars は廃止し、HCP Terraform の Workspace Variables に設定します。必要なキーや推奨設定は `docs/hcp-terraform.md` を参照してください。
 
 ### 3. SSH Key の生成（必要に応じて）
 
@@ -73,13 +58,13 @@ postgres_admin_password = "YourSecurePassword123!"
 # RSA鍵を生成（AzureではRSA鍵のみサポート）
 ssh-keygen -t rsa -b 4096 -f ~/.ssh/azure_key
 
-# 公開鍵を表示（terraform.tfvarsにコピー）
+# 公開鍵を表示（HCP Terraform の Workspace Variables に設定）
 cat ~/.ssh/azure_key.pub
 ```
 
 **重要**: 
 - AzureではRSA SSH鍵のみがサポートされています
-- 公開鍵の内容全体（ssh-rsa AAAAB3... で始まる一行）をterraform.tfvarsの`ssh_public_key`にコピーしてください
+- 公開鍵の内容全体（ssh-rsa AAAAB3... で始まる一行）を Workspace Variables の `ssh_public_key` に設定してください
 - Ed25519やECDSA鍵は使用できません
 
 ### 4. Azure CLI ログイン
@@ -92,23 +77,15 @@ az login
 az account set --subscription "your-subscription-id"
 ```
 
-### 5. Terraform の実行
+### 5. デプロイ方法（HCP Terraform）
 
-```bash
-# Terraformディレクトリに移動
-cd terraform
+このリポジトリは master ブランチへの push をトリガーに HCP Terraform が自動 Plan/Apply します。開発フローは以下です：
 
-# 初期化
-terraform init
+1. feature ブランチで変更
+2. PR を作成（Speculative Plan で差分確認）
+3. master へマージ → HCP Terraform が自動 Apply
 
-# プランの確認
-terraform plan
-
-# 実行
-terraform apply
-```
-
-**注意**: デプロイには約15-20分かかります。特にApplication GatewayとFront Doorの作成に時間がかかります。
+Apply/Outputs の詳細は Workspace の Run 画面で確認してください。デプロイには 15-20 分程度かかります。
 
 ### 6. 動作確認
 
@@ -140,8 +117,8 @@ ssh-keygen -t rsa -b 4096 -f ~/.ssh/azure_rsa_key
 # 2. 公開鍵をコピー
 cat ~/.ssh/azure_rsa_key.pub
 
-# 3. terraform.tfvars の ssh_public_key に全体をペースト
-# 正しい例: ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQ..."
+# 3. Workspace Variables の ssh_public_key に全体をペースト
+# 正しい例: ssh_public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQ..."（1行）
 # 間違い例: ssh_public_key = "ssh-ed25519 AAAAC3..." (Ed25519は不可)
 # 間違い例: ssh_public_key = "your-public-key-here" (プレースホルダー)
 ```
@@ -162,27 +139,11 @@ sudo systemctl status nginx
 ```
 
 #### Terraformエラー対処
-```bash
-# 設定を再確認
-terraform validate
-
-# 問題のあるリソースを確認
-terraform plan
-
-# 必要に応じてリソースを再作成
-terraform taint module.spoke1_vm.azurerm_linux_virtual_machine.main
-terraform apply
-```
+エラー・差分は HCP Terraform の Run ログで確認してください。必要に応じて修正しPRで再度Planをご確認ください。
 
 ## クリーンアップ
 
-```bash
-# Terraformディレクトリで実行
-cd terraform
-terraform destroy
-```
-
-**警告**: このコマンドは、作成されたすべてのリソースを削除します。実行前に必要なデータがあれば必ずバックアップを取ってください。
+HCP Terraform の Workspace から「Queue destroy plan」を実行してください。ローカルでの `terraform destroy` は行いません。
 
 ## 注意事項
 
@@ -196,43 +157,17 @@ terraform destroy
 - コスト最適化のため、最小SKUを使用しています
 - SSH接続にはBastion Hostまたはpoint-to-site VPNが推奨されます（今回は簡略化のため省略）
 
-## 変数一覧
+## 変数一覧（HCP Terraformで管理）
 
-| 変数名 | デフォルト値 | 説明 |
-|--------|-------------|------|
-| project_name | hubspoke-frontdoor-demo | プロジェクト名 |
-| location | japaneast | Azureリージョン |
-| address_space_hub | ["10.0.0.0/16"] | HubVNetのアドレス空間 |
-| address_space_spoke1 | ["10.1.0.0/16"] | Spoke1VNetのアドレス空間 |
-| address_space_spoke2 | ["10.2.0.0/16"] | Spoke2VNetのアドレス空間 |
-| admin_username | - | VM管理者ユーザー名 |
-| ssh_public_key | - | SSH公開鍵 |
-| postgres_admin_user | - | PostgreSQL管理者ユーザー名 |
-| postgres_admin_password | - | PostgreSQL管理者パスワード |
+変数の詳細やSensitive指定は `docs/hcp-terraform.md` を参照してください。
 
 ## リージョン変更
 
-`terraform.tfvars` の `location` 変数を変更することで、任意のAzureリージョンにデプロイできます。
+HCP Terraform の Workspace Variables で `location` を変更してください。
 
-## Remote Backend への切り替え
+## HCP Terraform 前提
 
-本番環境では、Azure Storage AccountをTerraform backendとして使用することを推奨します：
-
-1. Storage Accountとコンテナを作成
-2. `backend.tf` を作成：
-
-```hcl
-terraform {
-  backend "azurerm" {
-    resource_group_name  = "terraform-state-rg"
-    storage_account_name = "terraformstateXXXXX"
-    container_name       = "tfstate"
-    key                  = "hubspoke-demo.terraform.tfstate"
-  }
-}
-```
-
-3. `cd terraform && terraform init -migrate-state` で移行
+このプロジェクトは HCP Terraform（Remote Execution）を前提としています。ローカル実行・バックエンド構成は不要です。
 
 ## プロジェクト構成
 
@@ -242,13 +177,14 @@ terraform {
 ├── .gitignore
 ├── CLAUDE.md
 ├── prompt_initial.md
+├── docs/
+│   └── hcp-terraform.md
 └── terraform/
     ├── providers.tf
     ├── versions.tf
     ├── main.tf
     ├── variables.tf
     ├── outputs.tf
-    ├── terraform.tfvars.example
     └── modules/
         ├── networking/
         │   ├── main.tf
