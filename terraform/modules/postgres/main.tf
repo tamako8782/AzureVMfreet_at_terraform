@@ -20,10 +20,8 @@ resource "azurerm_postgresql_flexible_server" "main" {
   # ストレージ設定
   storage_mb             = var.storage_mb
   
-  # ゾーン冗長高可用性
-  high_availability {
-    mode = "ZoneRedundant"
-  }
+  # 高可用性を無効化（シングル構成）
+  # high_availability ブロックを削除することで単一構成となる
   
   # バックアップ設定
   backup_retention_days        = 7
